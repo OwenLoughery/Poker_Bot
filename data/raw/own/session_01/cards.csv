@@ -1,0 +1,23 @@
+file,condition,hand,street,cards,note
+board/IMG_2228.JPG,board,b1,flop,4s As 5s,
+board/IMG_2229.JPG,board,b2,flop,3d Kh 10d,
+board/IMG_2230.JPG,board,b3,flop,Qh Ah Kd,
+board/IMG_2231.JPG,board,b4,flop,4c Ah 3s,
+board/IMG_2232.JPG,board,b4,turn,4c Ah 3s Qd,
+board/IMG_2233.JPG,board,b4,river,4c Ah 3s Qd Jh,
+board/IMG_2234.JPG,board,b5,flop,Ad 3s Jh,
+board/IMG_2235.JPG,board,b5,turn,Ad 3s Jh 6d,6d confirmed by counting pips
+board/IMG_2236.JPG,board,b5,river,Ad 3s Jh 6d 6s,6d and 6s confirmed by counting pips
+board/IMG_2237.JPG,board,b6,flop,Ks 6c 9d,
+board/IMG_2238.JPG,board,b6,turn,Ks 6c 9d 2c,
+board/IMG_2239.JPG,board,b6,river,Ks 6c 9d 2c 10h,
+held/IMG_2218.JPG,held,,preflop,3d Kh,
+held/IMG_2219.JPG,held,,preflop,6c 5s,
+held/IMG_2220.JPG,held,,preflop,6d Ks,
+held/IMG_2221.JPG,held,,preflop,8c Qs,
+held/IMG_2222.JPG,held,,preflop,Qd Jh,
+held/IMG_2223.JPG,held,,preflop,4c 3s,
+held/IMG_2224.JPG,held,,preflop,4d Kd,
+held/IMG_2225.JPG,held,,preflop,10c 7d,slight blur; corners still readable
+held/IMG_2226.JPG,held,,preflop,Qh Ah,slight blur; corners still readable
+held/IMG_2227.JPG,held,,preflop,10d Ad,

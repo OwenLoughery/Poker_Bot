@@ -1,6 +1,9 @@
-# datasets stay out of git; provenance lives in data/README.md
+# downloaded datasets stay out of git; our own photos in data/raw/own/ are tracked
 data/*
 !data/README.md
+!data/raw/
+data/raw/*
+!data/raw/own/
 
 # model weights and training runs
 *.pt
