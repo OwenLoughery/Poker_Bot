@@ -1,0 +1,39 @@
+file,condition,seat,distance,hand,street,cards,note
+video_board/IMG_2442.mov,board,front,,b1,flop,Qs 6d 7d,no close angle
+video_board/IMG_2443.mov,board,front,,b2,turn,4h Qh 10d 7h,outer card edges cropped in natural and close frames
+video_board/IMG_2444.mov,board,front,,b3,river,Ad 8c 3s Kc 2c,no close angle
+video_board/IMG_2445.mov,board,front,,b4,flop,6c 3d 5c,
+video_board/IMG_2446.mov,board,front,,b5,turn,10s 5h 9c 5s,outer card edges cropped in high and close frames
+video_board/IMG_2447.mov,board,front,,b6,river,6s Jd As 8h 2s,no close angle
+video_board/IMG_2448.mov,board,front,,b7,flop,Jc 8s Kd,no close angle
+video_board/IMG_2449.mov,board,front,,b8,turn,8d 3h Jh 5d,
+video_board/IMG_2450.mov,board,front,,b9,river,Ks 4s Ah 10h Kh,no close angle
+video_board/IMG_2451.mov,board,front,,b10,flop,7s Qc 9s,no close angle
+video_board/IMG_2452.mov,board,front,,b11,turn,Ac 4d 9d 6h,outer card edges cropped in close frame
+video_board/IMG_2453.mov,board,front,,b12,turn,2d 2h Qd Js,right card edge cropped in close frame
+video_board/IMG_2454.mov,board,front,,b13,flop,10c 9h 4c,
+video_hand/IMG_2455.mov,hand,,,,preflop,6s Jc,
+video_hand/IMG_2456.mov,hand,,,,preflop,2c 7d,no flat angle
+video_hand/IMG_2457.mov,hand,,,,preflop,4d Ac,
+video_hand/IMG_2458.mov,hand,,,,preflop,3h 7h,
+video_hand/IMG_2459.mov,hand,,,,preflop,3s 3d,
+video_hand/IMG_2460.mov,hand,,,,preflop,8c 5c,
+video_hand/IMG_2461.mov,hand,,,,preflop,Qd 4c,
+video_hand/IMG_2462.mov,hand,,,,preflop,Ad Ah,
+video_hand/IMG_2463.mov,hand,,,,preflop,10h Kh,
+video_hand/IMG_2464.mov,hand,,,,preflop,9d 6h,
+video_hand/IMG_2466.mov,hand,,,,preflop,Kc 4s,
+video_hand/IMG_2467.mov,hand,,,,preflop,As 6d,glare in flat frame
+video_hand/IMG_2468.mov,hand,,,,preflop,8d 5s,
+video_hand/IMG_2469.mov,hand,,,,preflop,4h Ks,
+video_hand/IMG_2470.mov,hand,,,,preflop,8h Jd,
+video_hand/IMG_2472.mov,hand,,,,preflop,5h 7s,glare in flat frame
+video_hand/IMG_2473.mov,hand,,,,preflop,Js 9h,
+video_hand/IMG_2474.mov,hand,,,,preflop,Qc 2s,
+video_hand/IMG_2475.mov,hand,,,,preflop,10c 6c,
+video_hand/IMG_2476.mov,hand,,,,preflop,2d 10s,glare in flat frame
+video_hand/IMG_2477.mov,hand,,,,preflop,9s 9c,
+video_hand/IMG_2478.mov,hand,,,,preflop,2h Jh,
+video_hand/IMG_2479.mov,hand,,,,preflop,8s 5d,glare in flat frame
+video_hand/IMG_2480.mov,hand,,,,preflop,Kd 10d,
+video_hand/IMG_2481.mov,hand,,,,preflop,Qs Qh,
