@@ -1,0 +1,216 @@
+{
+ "IMG_2296": {
+  "natural": 1.0,
+  "high": 4.0,
+  "low": 8.0,
+  "close": null
+ },
+ "IMG_2297": {
+  "natural": 1.0,
+  "high": 4.0,
+  "low": 7.0,
+  "close": 12.5
+ },
+ "IMG_2298": {
+  "natural": 1.0,
+  "high": 5.0,
+  "low": 9.5,
+  "close": 14.5
+ },
+ "IMG_2299": {
+  "natural": 1.0,
+  "high": 4.0,
+  "low": 11.0,
+  "close": 17.5
+ },
+ "IMG_2300": {
+  "natural": 1.0,
+  "high": 3.5,
+  "low": 7.0,
+  "close": 11.0
+ },
+ "IMG_2301": {
+  "natural": 1.0,
+  "high": 3.5,
+  "low": 6.0,
+  "close": 9.0
+ },
+ "IMG_2303": {
+  "natural": 2.0,
+  "high": 4.0,
+  "low": 6.0,
+  "close": 14.5
+ },
+ "IMG_2304": {
+  "natural": 1.0,
+  "high": 3.5,
+  "low": 7.0,
+  "close": 12.0
+ },
+ "IMG_2305": {
+  "natural": 1.0,
+  "high": 3.0,
+  "low": 9.0,
+  "close": 13.0
+ },
+ "IMG_2306": {
+  "natural": 3.0,
+  "high": 4.0,
+  "low": 7.0,
+  "close": 12.0
+ },
+ "IMG_2307": {
+  "natural": 1.0,
+  "high": 5.0,
+  "low": 9.0,
+  "close": 12.0
+ },
+ "IMG_2308": {
+  "natural": 1.0,
+  "high": 7.0,
+  "low": 10.0,
+  "close": 15.0
+ },
+ "IMG_2309": {
+  "natural": 1.0,
+  "high": 6.0,
+  "low": 11.0,
+  "close": 13.5
+ },
+ "IMG_2310": {
+  "natural": 0.0,
+  "high": 6.0,
+  "low": 8.0,
+  "close": 15.0
+ },
+ "IMG_2311": {
+  "held": 1.0,
+  "flat": null,
+  "peek": 11.0
+ },
+ "IMG_2312": {
+  "held": 0.0,
+  "flat": 6.0,
+  "peek": 15.0
+ },
+ "IMG_2313": {
+  "held": 0.0,
+  "flat": 5.0,
+  "peek": 11.0
+ },
+ "IMG_2314": {
+  "held": 0.0,
+  "flat": 6.0,
+  "peek": 10.0
+ },
+ "IMG_2315": {
+  "held": 0.0,
+  "flat": 4.0,
+  "peek": 11.0
+ },
+ "IMG_2316": {
+  "held": 0.0,
+  "flat": 3.0,
+  "peek": 10.0
+ },
+ "IMG_2317": {
+  "held": 3.0,
+  "flat": 9.0,
+  "peek": 15.0
+ },
+ "IMG_2318": {
+  "held": 2.0,
+  "flat": 4.0,
+  "peek": 8.5
+ },
+ "IMG_2319": {
+  "held": 1.0,
+  "flat": 10.0,
+  "peek": 15.0
+ },
+ "IMG_2320": {
+  "held": 4.5,
+  "flat": 7.0,
+  "peek": 18.0
+ },
+ "IMG_2321": {
+  "held": 1.0,
+  "flat": 6.0,
+  "peek": 13.0
+ },
+ "IMG_2322": {
+  "held": 3.0,
+  "flat": 9.0,
+  "peek": 15.0
+ },
+ "IMG_2323": {
+  "held": 2.0,
+  "flat": 7.0,
+  "peek": 14.0
+ },
+ "IMG_2324": {
+  "held": 1.0,
+  "flat": 6.0,
+  "peek": 10.0
+ },
+ "IMG_2325": {
+  "held": 1.0,
+  "flat": 6.0,
+  "peek": 13.0
+ },
+ "IMG_2326": {
+  "held": 1.0,
+  "flat": 7.0,
+  "peek": 13.0
+ },
+ "IMG_2327": {
+  "held": 1.0,
+  "flat": 7.0,
+  "peek": 13.0
+ },
+ "IMG_2328": {
+  "held": 2.0,
+  "flat": 6.0,
+  "peek": 14.0
+ },
+ "IMG_2329": {
+  "held": 1.0,
+  "flat": 5.0,
+  "peek": 9.0
+ },
+ "IMG_2330": {
+  "held": 1.0,
+  "flat": 5.0,
+  "peek": 10.0
+ },
+ "IMG_2331": {
+  "held": 1.0,
+  "flat": 5.0,
+  "peek": 11.0
+ },
+ "IMG_2332": {
+  "held": 1.0,
+  "flat": 6.0,
+  "peek": 13.0
+ },
+ "IMG_2333": {
+  "held": 5.0,
+  "flat": 9.0,
+  "peek": 15.0
+ },
+ "IMG_2334": {
+  "held": 1.0,
+  "flat": 6.0,
+  "peek": 13.0
+ },
+ "IMG_2335": {
+  "held": 1.0,
+  "flat": 6.0,
+  "peek": 10.0
+ },
+ "IMG_2336": {
+  "held": 1.0,
+  "flat": 5.0,
+  "peek": 10.0
+ }
+}

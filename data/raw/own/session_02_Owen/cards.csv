@@ -1,0 +1,41 @@
+file,condition,seat,distance,hand,street,cards,note
+video_board/IMG_2296.MOV,board,front,,b1,flop,4h 2h Qs,same 3 cards as IMG_2297 in a different order; no close angle
+video_board/IMG_2297.MOV,board,front,,b1,flop,4h Qs 2h,same 3 cards as IMG_2296 in a different order
+video_board/IMG_2298.MOV,board,front,,b2,turn,4c 8c Kh Ks,
+video_board/IMG_2299.MOV,board,front,,b3,river,As Jh Kd 3d 10h,60 fps HEVC
+video_board/IMG_2300.MOV,board,front,,b4,flop,3c 7c Qh,60 fps HEVC
+video_board/IMG_2301.MOV,board,front,,b5,turn,10d 6c 7d 9s,60 fps HEVC
+video_board/IMG_2303.MOV,board,front,,b6,river,5d 4d 6h 7s 6d,
+video_board/IMG_2304.MOV,board,front,,b7,flop,2c 3h 9d,
+video_board/IMG_2305.MOV,board,front,,b8,turn,Jd Js Kc Qd,
+video_board/IMG_2306.MOV,board,front,,b9,river,Ad 6s 2s 7h 10c,
+video_board/IMG_2307.MOV,board,front,,b10,flop,Ah 9h 9c,
+video_board/IMG_2308.MOV,board,front,,b11,turn,8h 8d Qc Ac,
+video_board/IMG_2309.MOV,board,front,,b12,river,3s 4s 8s 10s Jc,
+video_board/IMG_2310.MOV,board,front,,b13,turn,5s 5h 5c 2d,
+video_hand/IMG_2311.MOV,hand,,,,preflop,9h 5c,no flat angle
+video_hand/IMG_2312.MOV,hand,,,,preflop,2d 7h,
+video_hand/IMG_2313.MOV,hand,,,,preflop,Kc Qd,
+video_hand/IMG_2314.MOV,hand,,,,preflop,Js 5h,
+video_hand/IMG_2315.MOV,hand,,,,preflop,9d 3h,
+video_hand/IMG_2316.MOV,hand,,,,preflop,2c 10d,
+video_hand/IMG_2317.MOV,hand,,,,preflop,5s Jc,
+video_hand/IMG_2318.MOV,hand,,,,preflop,10s 8s,
+video_hand/IMG_2319.MOV,hand,,,,preflop,6c 7d,
+video_hand/IMG_2320.MOV,hand,,,,preflop,9s Qh,
+video_hand/IMG_2321.MOV,hand,,,,preflop,7c 3c,
+video_hand/IMG_2322.MOV,hand,,,,preflop,3d 4s,
+video_hand/IMG_2323.MOV,hand,,,,preflop,3s 8h,
+video_hand/IMG_2324.MOV,hand,,,,preflop,8d Kd,
+video_hand/IMG_2325.MOV,hand,,,,preflop,Jh As,
+video_hand/IMG_2326.MOV,hand,,,,preflop,10h Qc,
+video_hand/IMG_2327.MOV,hand,,,,preflop,Ks Ac,
+video_hand/IMG_2328.MOV,hand,,,,preflop,4c 8c,
+video_hand/IMG_2329.MOV,hand,,,,preflop,Kh 9c,
+video_hand/IMG_2330.MOV,hand,,,,preflop,Ah 4h,
+video_hand/IMG_2331.MOV,hand,,,,preflop,Jd 6d,
+video_hand/IMG_2332.MOV,hand,,,,preflop,10c 7s,
+video_hand/IMG_2333.MOV,hand,,,,preflop,6h 4d,
+video_hand/IMG_2334.MOV,hand,,,,preflop,6s 2s,
+video_hand/IMG_2335.MOV,hand,,,,preflop,5d Qs,
+video_hand/IMG_2336.MOV,hand,,,,preflop,2h Ad,

@@ -16,3 +16,7 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# raw videos are too big for git; frames extracted from them are tracked
+*.MOV
+*.mov
