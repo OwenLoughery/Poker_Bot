@@ -236,3 +236,39 @@ def test_describe_seat():
         preflop.describe_seat("BTN", 2)
         == "You're in the BTN (button, which also posts the small blind)."
     )
+
+
+# DeucesCracked's published equity against 1-8 random opponents (180,000 simulated hands per hand; ties split
+# evenly between everyone tied). https://www.deucescracked.com/blog/texas-holdem-equity-vs-random-opponents-by-hand-data
+DEUCESCRACKED = {
+    "AA": [85.3, 73.6, 63.9, 55.8, 49.1, 43.5, 38.6, 34.5],
+    "KK": [82.6, 68.9, 58.3, 49.8, 42.9, 37.2, 32.8, 29.0],
+    "QQ": [80.0, 65.0, 53.5, 44.7, 37.8, 32.5, 28.2, 25.0],
+    "JJ": [77.4, 61.0, 48.9, 39.9, 33.3, 28.3, 24.4, 21.5],
+    "TT": [75.1, 57.7, 45.2, 36.4, 29.9, 25.2, 21.7, 19.2],
+    "22": [50.2, 30.6, 21.8, 17.7, 15.4, 14.1, 13.2, 12.4],
+    "AKs": [67.2, 50.9, 41.6, 35.4, 31.1, 27.8, 25.1, 22.7],
+    "AKo": [65.5, 48.3, 38.5, 32.2, 27.8, 24.3, 21.6, 19.3],
+    "AQs": [66.2, 49.5, 40.0, 33.7, 29.3, 26.0, 23.4, 21.1],
+    "KQs": [63.4, 47.1, 38.1, 32.4, 28.3, 25.2, 22.5, 20.4],
+    "JTs": [57.7, 42.0, 33.8, 28.6, 24.7, 21.8, 19.6, 17.8],
+    "76s": [45.3, 31.9, 25.1, 20.8, 17.9, 15.9, 14.3, 13.1],
+    "T9o": [51.4, 35.6, 27.6, 22.5, 18.9, 16.2, 14.2, 12.6],
+    "72o": [34.5, 20.4, 14.1, 10.7, 8.5, 7.1, 6.1, 5.3],
+    "32o": [32.2, 19.7, 14.0, 10.8, 9.0, 7.8, 6.9, 6.2],
+}
+# Allowed gap, in percentage points. Both tables are simulations (ours about +-0.2 points at 50,000 hands,
+# theirs about +-0.1), and ties differ slightly: we count any tie as half a win, they split a 3-way tie in thirds.
+DEUCESCRACKED_TOLERANCE = 1.0
+
+
+@pytest.mark.parametrize("label", DEUCESCRACKED)
+def test_strength_table_matches_deucescracked(label):
+    table = preflop.load_equity_table()
+    if not table:
+        pytest.skip("poker/data/preflop_equity.csv isn't built yet")
+    ours = [round(100 * table[(label, n)].win, 1) for n in range(1, 9)]
+    gaps = [abs(a - b) for a, b in zip(ours, DEUCESCRACKED[label], strict=True)]
+    assert max(gaps) <= DEUCESCRACKED_TOLERANCE, (
+        f"{label}: ours {ours} vs published {DEUCESCRACKED[label]}"
+    )
