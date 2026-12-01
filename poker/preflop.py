@@ -34,7 +34,7 @@ from pathlib import Path
 import eval7
 
 from poker import cards
-from poker.contract import Equity
+from poker.contract import Equity, InvalidHand
 
 DATA = Path(__file__).resolve().parent / "data"
 CHART_CSV = DATA / "preflop_chart.csv"
@@ -52,6 +52,22 @@ POSITIONS = {
     8: ["UTG", "MP", "LJ", "HJ", "CO", "BTN", "SB", "BB"],
     9: ["UTG", "UTG+1", "MP", "LJ", "HJ", "CO", "BTN", "SB", "BB"],
 }
+SEAT_NAMES = {
+    "UTG": "under the gun",
+    "UTG+1": "under the gun plus one",
+    "MP": "middle position",
+    "LJ": "lojack",
+    "HJ": "hijack",
+    "CO": "cutoff",
+    "BTN": "button",
+    "SB": "small blind",
+    "BB": "big blind",
+}
+# What the app asks each hand; the answer goes to seat_from_players_before
+SEAT_PROMPT = (
+    "How many players act before you? Start with the player that is right after the big blind, "
+    "so the first person to bet. Count everyone, even if they fold."
+)
 CHARTS = ("UTG", "HJ", "CO", "BTN", "SB", "BB")
 CHART_BY_PLAYERS_BEHIND = {1: "SB", 2: "BTN", 3: "CO", 4: "HJ"}  # 5 or more -> UTG
 FACING_RAISE = "FACING_RAISE"
@@ -65,6 +81,27 @@ SB_OPEN_RAISE_BB = 3.0
 RERAISE_IN_POSITION = 3
 RERAISE_OUT_OF_POSITION = 4
 BLINDS_POSTED = {"SB": 0.5, "BB": 1.0}  # big blinds already in the pot before you act
+
+
+def seat_from_players_before(table_size, players_before):
+    """The seat name for the answer to SEAT_PROMPT: (6, 2) -> 'CO', (9, 0) -> 'UTG', (2, 1) -> 'BB'.
+    POSITIONS lists seats in the order they act before the flop, so the count is the seat's place in the list."""
+    if table_size not in POSITIONS:
+        raise InvalidHand(f"Table size must be between 2 and 9, not {table_size}.")
+    if not 0 <= players_before < table_size:
+        raise InvalidHand(
+            f"At a {table_size}-player table, between 0 and {table_size - 1} players act before you, "
+            f"not {players_before}."
+        )
+    return POSITIONS[table_size][players_before]
+
+
+def describe_seat(position, table_size):
+    """What the app shows back so the player can check their count: 'You're in the CO (cutoff).'"""
+    name = SEAT_NAMES[position]
+    if table_size == 2 and position == "BTN":
+        name = "button, which also posts the small blind"
+    return f"You're in the {position} ({name})."
 
 
 def seat_chart(position, table_size):

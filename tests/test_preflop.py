@@ -5,7 +5,7 @@ Still to add once data/preflop_equity.csv is built: the strength table matches D
 
 import pytest
 from poker import cards, preflop
-from poker.contract import ACTIONS, Equity, HandState
+from poker.contract import ACTIONS, Equity, HandState, InvalidHand
 
 # Share of hands PokerSkill states for each range; matching them shows the ranges were copied correctly.
 STATED_SHARES = {
@@ -195,3 +195,44 @@ def test_no_size_unless_raising():
 def test_sizes_are_always_floats():
     chips, bb = preflop.raise_size("BTN", True, 2, 6)
     assert isinstance(chips, float) and isinstance(bb, float)
+
+
+@pytest.mark.parametrize(
+    ("size", "before", "seat"),
+    [
+        (6, 0, "LJ"),
+        (6, 2, "CO"),
+        (6, 5, "BB"),
+        (9, 0, "UTG"),
+        (9, 6, "BTN"),
+        (3, 0, "BTN"),
+        (2, 0, "BTN"),
+        (2, 1, "BB"),
+    ],
+)
+def test_seat_from_players_before(size, before, seat):
+    assert preflop.seat_from_players_before(size, before) == seat
+
+
+def test_every_count_maps_to_its_seat():
+    for size, seats in preflop.POSITIONS.items():
+        assert [preflop.seat_from_players_before(size, n) for n in range(size)] == seats
+
+
+@pytest.mark.parametrize(("size", "before"), [(6, 6), (6, -1), (10, 0), (1, 0)])
+def test_impossible_counts_are_rejected(size, before):
+    with pytest.raises(InvalidHand):
+        preflop.seat_from_players_before(size, before)
+
+
+def test_every_seat_has_a_full_name():
+    for seats in preflop.POSITIONS.values():
+        assert all(seat in preflop.SEAT_NAMES for seat in seats)
+
+
+def test_describe_seat():
+    assert preflop.describe_seat("CO", 6) == "You're in the CO (cutoff)."
+    assert (
+        preflop.describe_seat("BTN", 2)
+        == "You're in the BTN (button, which also posts the small blind)."
+    )
