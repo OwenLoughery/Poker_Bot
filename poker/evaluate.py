@@ -18,6 +18,13 @@ RANK_NAMES = {
     "6": "sixes", "5": "fives", "4": "fours", "3": "threes",
     "2": "twos",
 }
+HIGH_NAMES = {
+    "A": "ace", "K": "king", "Q": "queen", "J": "jack",
+    "10": "ten", "9": "nine", "8": "eight", "7": "seven",
+    "6": "six", "5": "five", "4": "four", "3": "three",
+    "2": "two",
+}
+WHEEL = {"A", "2", "3", "4", "5"}  # A-2-3-4-5: the ace counts low, so it's five high
 
 
 def _check_cards(cards_):
@@ -71,12 +78,10 @@ def _best_name(cards_):
     counts = {rank_name: ranks.count(rank_name) for rank_name in set(ranks)}
 
     if category == "Straight Flush":
-        values = sorted((cards.LABEL_RANKS.index("T" if r == "10" else r) for r in set(ranks)), reverse=False)
-        high = "A" if values == [0, 1, 2, 3, 12] else None
-        if high:
+        if set(ranks) == WHEEL:
             return "Straight flush, five high"
         ordered = sorted(set(ranks), key=lambda r: cards.RANKS.index(r))
-        return f"Straight flush, {('ace' if ordered[0] == 'A' else ordered[0].lower())} high"
+        return f"Straight flush, {HIGH_NAMES[ordered[0]]} high"
     if category == "Quads":
         four = next(r for r, count in counts.items() if count == 4)
         return f"Quads, {RANK_NAMES[four]}"
@@ -86,14 +91,13 @@ def _best_name(cards_):
         return f"Full house, {RANK_NAMES[three]} full of {RANK_NAMES[pair]}"
     if category == "Flush":
         high = sorted(set(ranks), key=lambda r: cards.RANKS.index(r))[0]
-        return f"Flush, {('ace' if high == 'A' else high.lower())} high"
+        return f"Flush, {HIGH_NAMES[high]} high"
     if category == "Straight":
         unique = set(ranks)
-        wheel = {"A", "2", "3", "4", "5"}
-        if unique == wheel:
+        if unique == WHEEL:
             return "Straight, five high"
         high = sorted(unique, key=lambda r: cards.RANKS.index(r))[0]
-        return f"Straight, {('ace' if high == 'A' else high.lower())} high"
+        return f"Straight, {HIGH_NAMES[high]} high"
     if category == "Trips":
         three = next(r for r, count in counts.items() if count == 3)
         return f"Trips, {RANK_NAMES[three]}"
@@ -104,7 +108,7 @@ def _best_name(cards_):
         pair = next(r for r, count in counts.items() if count == 2)
         return f"Pair of {RANK_NAMES[pair]}"
     high = sorted(set(ranks), key=lambda r: cards.RANKS.index(r))[0]
-    return f"High card, {('ace' if high == 'A' else high.lower())}"
+    return f"High card, {HIGH_NAMES[high]}"
 
 
 def hand_name(hole, board):
