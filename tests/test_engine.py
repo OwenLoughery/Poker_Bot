@@ -1,0 +1,70 @@
+"""End-to-end tests for poker/engine.py: one hand through every street. Owner: Teammate A.
+
+These run on the stubs today and check the agreed shapes, so they keep passing as each file becomes real.
+Once everything is real, add checks on the actual numbers and advice for a few worked example hands.
+"""
+
+import pytest
+from poker import HandState, InvalidHand, analyze
+from poker.contract import ACTIONS
+
+HOLE = ["Ah", "Kd"]
+BOARDS = {
+    "preflop": [],
+    "flop": ["7c", "8c", "2h"],
+    "turn": ["7c", "8c", "2h", "Js"],
+    "river": ["7c", "8c", "2h", "Js", "3d"],
+}
+
+
+def state(board, **turn):
+    return HandState(
+        hole=HOLE, board=board, table_size=6, position="CO", players_in=4, **turn
+    )
+
+
+@pytest.mark.parametrize("street", BOARDS)
+def test_when_cards_are_read(street):
+    result = analyze(state(BOARDS[street]))
+    assert result.street == street and result.hand_label == "AKo"
+    # players_in 4 -> up to 3 opponents
+    assert sorted(result.equity_by_opponents) == [1, 2, 3]
+    assert result.action is None and result.ev_call is None
+    assert (result.hand_name is None) == (street == "preflop")
+    assert (result.chart_action is not None) == (street == "preflop")
+
+
+@pytest.mark.parametrize("street", BOARDS)
+def test_at_your_turn(street):
+    result = analyze(state(BOARDS[street], opponents_now=2, pot=80, to_call=20))
+    assert result.action in ACTIONS and result.reason
+    assert result.equity_needed == pytest.approx(0.20)
+    assert result.ev_call is not None
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        dict(hole=["Ah", "Ah"]),
+        dict(board=["7c"]),
+        dict(table_size=10),
+        dict(position="UTG"),  # no UTG at a 6-player table
+        dict(players_in=7),
+        dict(
+            opponents_now=4, pot=80, to_call=20
+        ),  # only 3 opponents started the street
+        dict(opponents_now=2),  # at your turn without pot and to_call
+        dict(pot=-5, to_call=0),
+    ],
+)
+def test_bad_input_raises(bad):
+    fields = (
+        dict(hole=HOLE, board=BOARDS["flop"], table_size=6, position="CO", players_in=4)
+        | bad
+    )
+    with pytest.raises(InvalidHand):
+        analyze(HandState(**fields))
+
+
+def test_warnings_include_random_hands_assumption():
+    assert any("random hands" in w for w in analyze(state(BOARDS["flop"])).warnings)
