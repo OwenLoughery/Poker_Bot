@@ -87,8 +87,16 @@ def analyze(state):
             result.ev_call = odds.ev_call(win, state.pot, state.to_call)
             if result.street != "preflop":
                 result.action, result.reason = postflop.postflop_advice(
-                    win, result.equity_needed, state.opponents_now, state.to_call
+                    win,
+                    result.equity_needed,
+                    state.opponents_now,
+                    state.to_call,
+                    big_blind=state.big_blind,
                 )
+                if result.action == "raise":
+                    result.raise_to, result.raise_to_bb = postflop.raise_size(
+                        state.to_call, state.big_blind
+                    )
 
     result.warnings.append(RANDOM_HANDS_WARNING)
     stubs = [
