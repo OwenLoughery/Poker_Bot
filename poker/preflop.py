@@ -1,23 +1,41 @@
-"""Preflop advice: seat groups, the published starting-hand chart, and the strength table. Owner: Teammate B.
+"""Preflop advice: which chart a seat uses, the published starting-hand chart, and the strength table. Owner: Teammate B.
 
-STUB: seat_group, chart_action and strength_table return placeholder answers so the engine works end to end now.
-Replace them with real versions, then set IS_STUB = False.
+Chart source: PokerSkill's free no-limit cash charts, 6-max, about 100 big blinds deep (see data/preflop_chart.csv):
+  opening ranges  https://www.pokerskill.com/charts/opening-ranges/
+  facing a raise  https://www.pokerskill.com/charts/3bet-ranges/ (button facing a cutoff open)
 
-Real version:
-- seat_group: map each seat to early / middle / late / blinds (decide the mapping per table size).
-- chart_action: look the hand up in data/preflop_chart.csv (columns: group, raised_before, hand_label, action),
-  which is the chosen published chart written out as data. Cite the chart's source in POKER_ENGINE_PLAN.md.
-- strength_table: read data/preflop_equity.csv (columns: hand_label, opponents, win, margin), built once by
-  scripts/build_preflop_equity.py after equity.py is real.
-Tests to add: every seat at every table size has a group, every hand label has a chart answer,
-the strength table matches DeucesCracked for a few hands.
+A seat's chart depends on how many players act after it preflop, which is what makes a seat tight or loose:
+5 or more -> UTG, 4 -> HJ, 3 -> CO, 2 -> BTN, 1 -> SB; the big blind has its own rule. That maps every table size
+from 2 to 9 onto PokerSkill's 6-player charts.
+
+Simplifications to state in the report:
+- At 7-9 players the earliest seats use the 6-player UTG chart, which is slightly looser than ideal.
+- Facing a raise, every seat uses the button-vs-cutoff chart. We don't ask who raised, and a raise from an
+  early seat usually means a stronger hand.
+- Limpers (players who called without raising) count as no raise.
+- Big blind with no raise: raise with a hand in the UTG range (our choice: the tightest published range),
+  otherwise check.
+
+Raise sizes, also from PokerSkill: open to about 2.5 big blinds (3 from the small blind); re-raise to about
+3x the raise you face when you'll act after the raiser on later streets ("in position") and 4x when you'll
+act first. The blinds always act first after the flop, so they re-raise 4x; any other seat facing a raise
+sits behind the raiser, so it re-raises 3x. Simplifications:
+- The big blind facing a small-blind raise is actually in position, so 4x is slightly too big there.
+- A big-blind raise with nobody raising (after limpers) uses the 2.5 big blind opening size.
+
+The strength table comes from data/preflop_equity.csv, built by scripts/build_preflop_equity.py once equity.py
+is real. Until then strength_table returns placeholders and IS_STUB stays True.
 """
 
+import csv
+from functools import cache
 from pathlib import Path
 
+import eval7
+
+from poker import cards
 from poker.contract import Equity
 
-IS_STUB = True
 DATA = Path(__file__).resolve().parent / "data"
 CHART_CSV = DATA / "preflop_chart.csv"
 EQUITY_CSV = DATA / "preflop_equity.csv"
@@ -34,31 +52,161 @@ POSITIONS = {
     8: ["UTG", "MP", "LJ", "HJ", "CO", "BTN", "SB", "BB"],
     9: ["UTG", "UTG+1", "MP", "LJ", "HJ", "CO", "BTN", "SB", "BB"],
 }
-GROUPS = ("early", "middle", "late", "blinds")
+CHARTS = ("UTG", "HJ", "CO", "BTN", "SB", "BB")
+CHART_BY_PLAYERS_BEHIND = {1: "SB", 2: "BTN", 3: "CO", 4: "HJ"}  # 5 or more -> UTG
+FACING_RAISE = "FACING_RAISE"
+BB_RAISE_CHART = (
+    "UTG"  # big blind with no raise: raise with these hands, otherwise check
+)
+TOTAL_COMBOS = 1326  # ways to be dealt 2 cards from 52
+
+OPEN_RAISE_BB = 2.5
+SB_OPEN_RAISE_BB = 3.0
+RERAISE_IN_POSITION = 3
+RERAISE_OUT_OF_POSITION = 4
+BLINDS_POSTED = {"SB": 0.5, "BB": 1.0}  # big blinds already in the pot before you act
 
 
-def seat_group(position, table_size):
-    """('CO', 6) -> 'late'. STUB: always 'middle'."""
-    return "middle"
+def seat_chart(position, table_size):
+    """Which chart a seat uses: ('CO', 6) -> 'CO', ('MP', 9) -> 'UTG', ('BTN', 2) -> 'SB', ('BB', 6) -> 'BB'."""
+    if position == "BB":
+        return "BB"
+    seats = POSITIONS[table_size]
+    behind = len(seats) - 1 - seats.index(position)
+    return CHART_BY_PLAYERS_BEHIND.get(behind, "UTG")
 
 
-def chart_action(hand_label, group, raised_before):
-    """('AJo', 'middle', False) -> ('raise', 'AJo is in the middle-position raising range').
-    Returns one of contract.ACTIONS and a one-line reason. STUB: always fold."""
+def _card_name(card):
+    """eval7 card -> our name: Card('Th') -> '10h'."""
+    text = str(card)
+    return ("10" if text[0] == "T" else text[0]) + text[1]
+
+
+@cache
+def load_chart(path=CHART_CSV):
+    """{(chart, action): (set of hand labels, share of all hands)}, e.g. ('UTG', 'raise') -> ({'AA', ...}, 0.143).
+    Lines starting with # are notes about the source."""
+    chart = {}
+    with open(path, newline="") as f:
+        for row in csv.DictReader(line for line in f if not line.startswith("#")):
+            combos = eval7.HandRange(row["range"]).hands
+            labels = {
+                cards.hand_label([_card_name(a), _card_name(b)]) for (a, b), _ in combos
+            }
+            chart[(row["chart"], row["action"])] = (labels, len(combos) / TOTAL_COMBOS)
+    return chart
+
+
+def chart_action(hand_label, chart, raised_before):
+    """('AJo', 'UTG', False) -> ('raise', 'Raise: AJo is in the UTG opening range (top 14% of hands).').
+    Returns one of contract.ACTIONS and a one-line reason."""
+    ranges = load_chart()
+    if raised_before:
+        reraise, call = ranges[(FACING_RAISE, "raise")], ranges[(FACING_RAISE, "call")]
+        if hand_label in reraise[0]:
+            return (
+                "raise",
+                f"Re-raise: {hand_label} is in the top {reraise[1]:.0%} of hands to re-raise with.",
+            )
+        if hand_label in call[0]:
+            return (
+                "call",
+                f"Call: {hand_label} is good enough to call a raise, but not to re-raise.",
+            )
+        return (
+            "fold",
+            f"Fold: {hand_label} isn't strong enough to play against a raise.",
+        )
+    if chart == "BB":
+        strong = ranges[(BB_RAISE_CHART, "raise")]
+        if hand_label in strong[0]:
+            return (
+                "raise",
+                f"Raise: nobody raised, and {hand_label} is in the top {strong[1]:.0%} of hands.",
+            )
+        return "check", "Check: nobody raised, so you see the flop for free."
+    opening = ranges[(chart, "raise")]
+    if hand_label in opening[0]:
+        return (
+            "raise",
+            f"Raise: {hand_label} is in the {chart} opening range (top {opening[1]:.0%} of hands).",
+        )
     return (
         "fold",
-        f"Placeholder: the starting-hand chart isn't filled in yet ({hand_label}, {group}).",
+        f"Fold: {hand_label} is outside the {chart} opening range (top {opening[1]:.0%} of hands).",
     )
 
 
-def strength_table(hand_label, max_opponents):
+@cache
+def load_equity_table(path=EQUITY_CSV):
+    """{(hand_label, opponents): Equity} from the equity CSV; empty until the CSV is built."""
+    with open(path, newline="") as f:
+        return {
+            (row["hand_label"], int(row["opponents"])): Equity(
+                float(row["win"]), float(row["margin"])
+            )
+            for row in csv.DictReader(f)
+        }
+
+
+def strength_table(hand_label, max_opponents, table=None):
     """'AA', 3 -> {1: Equity(0.85, ...), 2: Equity(0.73, ...), 3: Equity(0.64, ...)}.
-    STUB: Equity(0.5, 0.0) for every opponent count."""
-    return {n: Equity(0.5, 0.0) for n in range(1, max_opponents + 1)}
+    Placeholder Equity(0.5, 0.0) values until data/preflop_equity.csv is built."""
+    table = load_equity_table() if table is None else table
+    if not table:
+        return {n: Equity(0.5, 0.0) for n in range(1, max_opponents + 1)}
+    return {n: table[(hand_label, n)] for n in range(1, max_opponents + 1)}
+
+
+def raise_size(position, raised_before, big_blind=None, to_call=None):
+    """How much to raise to, as (chips, big blinds); either is None when it can't be worked out.
+    Opening from the CO with a 2-chip big blind -> (5.0, 2.5); without a big blind -> (None, 2.5).
+    Re-raising needs the raise you face: to_call plus whatever you already posted as a blind.
+    From the CO facing a raise to 6 with a 2-chip big blind -> (18.0, 9.0)."""
+    if not raised_before:
+        bb = SB_OPEN_RAISE_BB if position == "SB" else OPEN_RAISE_BB
+        return (round(bb * big_blind, 2) if big_blind else None), bb
+    posted = BLINDS_POSTED.get(position, 0)
+    if to_call is None or (posted and not big_blind):
+        return None, None  # a blind's raise size depends on the chips it already posted
+    facing = to_call + posted * (big_blind or 0)
+    times = (
+        RERAISE_OUT_OF_POSITION if position in BLINDS_POSTED else RERAISE_IN_POSITION
+    )
+    chips = round(float(times * facing), 2)
+    return chips, (round(chips / big_blind, 2) if big_blind else None)
+
+
+def _size_text(chips, bb):
+    """(5.0, 2.5) -> '2.5 BB (5 chips)', (None, 2.5) -> '2.5 BB', (18.0, None) -> '18 chips'."""
+    parts = [
+        f"{bb:g} BB" if bb is not None else None,
+        f"{chips:g} chips" if chips is not None else None,
+    ]
+    parts = [p for p in parts if p]
+    if not parts:
+        return None
+    return parts[0] if len(parts) == 1 else f"{parts[0]} ({parts[1]})"
 
 
 def preflop_advice(state, hand_label, max_opponents):
-    """What engine.py calls preflop: (action, reason, strength table)."""
-    group = seat_group(state.position, state.table_size)
-    action, reason = chart_action(hand_label, group, state.raised_before)
-    return action, reason, strength_table(hand_label, max_opponents)
+    """What engine.py calls preflop: (action, reason, strength table, raise_to chips, raise_to big blinds).
+    When the action is a raise and its size can be worked out, the reason starts with it,
+    e.g. 'Raise to 2.5 BB (5 chips): AJo is in the CO opening range (top 25% of hands).'"""
+    chart = seat_chart(state.position, state.table_size)
+    action, reason = chart_action(hand_label, chart, state.raised_before)
+    chips = bb = None
+    if action == "raise":
+        chips, bb = raise_size(
+            state.position, state.raised_before, state.big_blind, state.to_call
+        )
+        size = _size_text(chips, bb)
+        if size:
+            verb, why = reason.split(": ", 1)
+            reason = f"{verb} to {size}: {why}"
+    return action, reason, strength_table(hand_label, max_opponents), chips, bb
+
+
+IS_STUB = (
+    not load_equity_table()
+)  # the chart is real; only the strength table waits on the equity CSV

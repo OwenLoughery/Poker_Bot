@@ -47,6 +47,8 @@ def _check_numbers(state):
         value = getattr(state, name)
         if value is not None and value < 0:
             raise InvalidHand(f"{name} can't be negative.")
+    if state.big_blind is not None and state.big_blind <= 0:
+        raise InvalidHand("The big blind must be more than 0.")
 
 
 def analyze(state):
@@ -61,13 +63,14 @@ def analyze(state):
     your_turn = state.opponents_now is not None
 
     if result.street == "preflop":
-        action, reason, table = preflop.preflop_advice(
+        action, reason, table, raise_to, raise_to_bb = preflop.preflop_advice(
             state, result.hand_label, max_opponents
         )
         result.chart_action = action
         result.equity_by_opponents = table
         if your_turn:
             result.action, result.reason = action, reason
+            result.raise_to, result.raise_to_bb = raise_to, raise_to_bb
     else:
         result.hand_name = evaluate.hand_name(state.hole, state.board)
         if result.street != "river":

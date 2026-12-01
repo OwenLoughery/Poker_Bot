@@ -38,6 +38,8 @@ class HandState:
     raised_before: bool = False  # preflop only: did anyone raise before you?
     pot: float | None = None  # see the pot rule above; None until your turn
     to_call: float | None = None  # 0 if nobody bet; None until your turn
+    # the big blind in chips; entered once per game; without it raise sizes are given in big blinds only
+    big_blind: float | None = None
 
 
 @dataclass(frozen=True)
@@ -71,6 +73,10 @@ class Analysis:
     equity_needed: float | None = None  # once pot and to_call are entered
     ev_call: float | None = None  # once pot and to_call are entered
     action: str | None = None  # at your turn: one of ACTIONS
+    # at your turn, when action is "raise": the total to raise to (not the extra on top), in chips and in
+    # big blinds; either is None when it can't be worked out (e.g. chips without a big_blind)
+    raise_to: float | None = None
+    raise_to_bb: float | None = None
     # at your turn: e.g. "Call: you need 20%, you have 31% against 2 opponents"
     reason: str | None = None
     # e.g. the random-hands assumption

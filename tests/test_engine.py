@@ -68,3 +68,35 @@ def test_bad_input_raises(bad):
 
 def test_warnings_include_random_hands_assumption():
     assert any("random hands" in w for w in analyze(state(BOARDS["flop"])).warnings)
+
+
+def test_preflop_raise_size_at_your_turn():
+    result = analyze(
+        HandState(
+            hole=HOLE,
+            board=[],
+            table_size=6,
+            position="CO",
+            players_in=6,
+            opponents_now=5,
+            pot=3,
+            to_call=0,
+            big_blind=2,
+        )
+    )
+    assert (result.action, result.raise_to, result.raise_to_bb) == ("raise", 5.0, 2.5)
+    assert result.reason.startswith("Raise to 2.5 BB (5 chips): AKo")
+
+
+def test_big_blind_must_be_positive():
+    with pytest.raises(InvalidHand):
+        analyze(
+            HandState(
+                hole=HOLE,
+                board=[],
+                table_size=6,
+                position="CO",
+                players_in=6,
+                big_blind=0,
+            )
+        )
