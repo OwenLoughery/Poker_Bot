@@ -1,31 +1,93 @@
-"""Chance of winning against some number of opponents. Owner: Teammate A.
+"""Chance of winning against random opponents. Owner: Teammate A."""
 
-STUB: equity() returns a fixed placeholder so other files can be built and tested now.
-Replace it with the real version, then set IS_STUB = False.
+import itertools
+import math
+import random
 
-Real version:
-- Exact on the river, and on the turn against 1 opponent: few enough cases to count them all.
-- Sampled otherwise: deal random hands to each opponent plus the remaining board cards from cards.unseen(),
-  compare hands with eval7.evaluate, repeat `samples` times. Ties count as half a win.
-  eval7's built-in equity functions only compare against one opponent's range, so more than one
-  opponent needs this loop. random.Random(seed) keeps results repeatable.
-- margin is the standard error of the sampled win rate: sqrt(win * (1 - win) / samples); 0 when exact.
-Tests to add: AA against 1 opponent is about 0.85; exact and sampled agree within the margin;
-the river gives the same answer every time.
-"""
-
+from poker import cards
 from poker.contract import MAX_OPPONENTS, Equity, InvalidHand
 
-IS_STUB = True
-SAMPLES = 20_000  # about +-0.3% margin
+IS_STUB = False
+SAMPLES = 20_000
+
+
+def _win_score(hole, board):
+    import eval7
+    return eval7.evaluate([cards.to_eval7(card) for card in hole + board])
 
 
 def equity(hole, board, opponents, samples=SAMPLES, seed=0):
-    """Your chance of winning against `opponents` random hands, e.g.
-    equity(['Ah', 'Kd'], ['7c', '8c', '2h'], 2) -> Equity(win=0.41, margin=0.004).
-    STUB: always Equity(0.5, 0.0)."""
+    """Return win probability and standard-error margin against random opponents."""
+    cards.validate(hole, board)
     if not 1 <= opponents <= MAX_OPPONENTS:
-        raise InvalidHand(
-            f"Opponents must be between 1 and {MAX_OPPONENTS}, not {opponents}."
-        )
-    return Equity(0.5, 0.0)
+        raise InvalidHand(f"Opponents must be between 1 and {MAX_OPPONENTS}, not {opponents}.")
+    if not isinstance(samples, int) or samples < 1:
+        raise InvalidHand("Equity samples must be a positive integer.")
+
+    unseen = cards.unseen(hole, board)
+    remaining = 5 - len(board)
+
+    # Exact river is fully known. Exact turn vs one opponent enumerates the
+    # river card and both opponent hole-card combinations.
+    if len(board) == 5:
+        combos = list(itertools.combinations(unseen, 2 * opponents)) if opponents == 1 else None
+        if combos is not None:
+            wins = 0.0
+            total = len(combos)
+            hero = _win_score(hole, board)
+            for combo in combos:
+                villain = _win_score(list(combo), board)
+                if hero > villain:
+                    wins += 1.0
+                elif hero == villain:
+                    wins += 0.5
+            win = wins / total
+            return Equity(win, 0.0)
+    elif len(board) == 4 and opponents == 1:
+        wins = 0.0
+        total = 0
+        hero = _win_score(hole, board)
+        for river in unseen:
+            board_after_river = board + [river]
+            for villain in itertools.combinations([c for c in unseen if c != river], 2):
+                villain_score = _win_score(list(villain), board_after_river)
+                hero_score = _win_score(hole, board_after_river)
+                if hero_score > villain_score:
+                    wins += 1.0
+                elif hero_score == villain_score:
+                    wins += 0.5
+                total += 1
+        return Equity(wins / total, 0.0)
+
+    # Monte Carlo for preflop, flop, turn with multiple opponents, and
+    # multi-opponent rivers. Deal disjoint hands and unknown board cards.
+    rng = random.Random(seed)
+    wins = 0.0
+    known = set(hole) | set(board)
+
+    for _ in range(samples):
+        deck = [card for card in cards.DECK if card not in known]
+        rng.shuffle(deck)
+
+        dealt_board = list(board)
+        cursor = 0
+        for _ in range(remaining):
+            dealt_board.append(deck[cursor])
+            cursor += 1
+
+        hero_score = _win_score(hole, dealt_board)
+        opponent_scores = []
+        for _ in range(opponents):
+            opponent_hole = deck[cursor:cursor + 2]
+            cursor += 2
+            opponent_scores.append(_win_score(opponent_hole, dealt_board))
+
+        best_opponent = max(opponent_scores)
+        if hero_score > best_opponent:
+            wins += 1.0
+        elif hero_score == best_opponent:
+            wins += 0.5
+
+    win = wins / samples
+    margin = math.sqrt(win * (1 - win) / samples)
+    return Equity(win, margin)

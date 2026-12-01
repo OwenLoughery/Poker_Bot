@@ -23,3 +23,21 @@ def test_shape_on_every_street(board):
 def test_rejects_bad_opponent_counts(opponents):
     with pytest.raises(InvalidHand):
         equity.equity(["Ah", "Kd"], [], opponents)
+
+
+def test_ace_pair_preflop_against_one_is_about_85_percent():
+    result = equity.equity(["Ah", "Ad"], [], 1, samples=10000, seed=7)
+    assert 0.82 <= result.win <= 0.88
+
+
+def test_river_is_repeatable_and_exact():
+    board = ["7c", "8c", "2h", "Js", "3d"]
+    first = equity.equity(["Ah", "Kd"], board, 1, seed=1)
+    second = equity.equity(["Ah", "Kd"], board, 1, seed=99)
+    assert first == second
+    assert first.margin == 0.0
+
+
+def test_bad_samples_rejected():
+    with pytest.raises(InvalidHand):
+        equity.equity(["Ah", "Kd"], [], 1, samples=0)
