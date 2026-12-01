@@ -49,7 +49,7 @@ It takes the confirmed cards and the numbers the player typed in, and returns ad
 |---|---|---|
 | Hand name | "Two pair, kings and sixes" | eval7 ranks the hand |
 | Draws and outs | "Flush draw, 9 outs" | Try each unseen card as the next card |
-| Equity for 1, 2, … opponents | 58% / 41% / 31% | eval7: exact on the river (and on the turn against 1 opponent), sampled otherwise |
+| Equity for 1, 2, … opponents | 58% / 41% / 31% | eval7: exact on the turn and river against 1 opponent; sampled otherwise |
 | Preflop strength table | AA: 85% / 73% / 64% … | Computed once with eval7, saved to a CSV, checked against DeucesCracked |
 | Chart suggestion (preflop) | "AJo, middle position, no raise: raise" | A published starting-hand chart |
 | Pot odds | "You need 20%" | to_call ÷ (pot + to_call) |

@@ -19,7 +19,7 @@ def test_shape_on_every_street(board):
     assert 0 <= result.win <= 1 and result.margin >= 0
 
 
-@pytest.mark.parametrize("opponents", [0, MAX_OPPONENTS + 1])
+@pytest.mark.parametrize("opponents", [0, MAX_OPPONENTS + 1, 1.0, True])
 def test_rejects_bad_opponent_counts(opponents):
     with pytest.raises(InvalidHand):
         equity.equity(["Ah", "Kd"], [], opponents)
@@ -38,6 +38,16 @@ def test_river_is_repeatable_and_exact():
     assert first.margin == 0.0
 
 
-def test_bad_samples_rejected():
+@pytest.mark.parametrize("samples", [0, True])
+def test_bad_samples_rejected(samples):
     with pytest.raises(InvalidHand):
-        equity.equity(["Ah", "Kd"], [], 1, samples=0)
+        equity.equity(["Ah", "Kd"], [], 1, samples=samples)
+
+
+def test_forced_multiway_tie_has_no_sampling_margin():
+    # Every player plays the Broadway straight on the board, so every sample
+    # has the same half-win result and therefore no sampling uncertainty.
+    result = equity.equity(
+        ["2c", "3d"], ["Ah", "Kd", "Qc", "Js", "10h"], 2, samples=200
+    )
+    assert result == Equity(0.5, 0.0)

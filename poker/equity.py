@@ -17,18 +17,23 @@ def _win_score(hole, board):
 
 
 def equity(hole, board, opponents, samples=SAMPLES, seed=0):
-    """Return win probability and standard-error margin against random opponents."""
+    """Return equity against random opponents; heads-up turn and river results are exact."""
     cards.validate(hole, board)
-    if not 1 <= opponents <= MAX_OPPONENTS:
+    if (
+        isinstance(opponents, bool)
+        or not isinstance(opponents, int)
+        or not 1 <= opponents <= MAX_OPPONENTS
+    ):
         raise InvalidHand(f"Opponents must be between 1 and {MAX_OPPONENTS}, not {opponents}.")
-    if not isinstance(samples, int) or samples < 1:
+    if isinstance(samples, bool) or not isinstance(samples, int) or samples < 1:
         raise InvalidHand("Equity samples must be a positive integer.")
 
     unseen = cards.unseen(hole, board)
     remaining = 5 - len(board)
 
-    # Exact river is fully known. Exact turn vs one opponent enumerates the
-    # river card and both opponent hole-card combinations.
+    # Heads-up river and turn are small enough to enumerate exactly.
+    # Multi-opponent rivers are sampled: enumerating every disjoint set of up
+    # to eight opponent hands would be prohibitively expensive.
     if len(board) == 5:
         combos = list(itertools.combinations(unseen, 2 * opponents)) if opponents == 1 else None
         if combos is not None:
@@ -63,6 +68,7 @@ def equity(hole, board, opponents, samples=SAMPLES, seed=0):
     # multi-opponent rivers. Deal disjoint hands and unknown board cards.
     rng = random.Random(seed)
     wins = 0.0
+    score_squares = 0.0
     known = set(hole) | set(board)
 
     for _ in range(samples):
@@ -84,10 +90,18 @@ def equity(hole, board, opponents, samples=SAMPLES, seed=0):
 
         best_opponent = max(opponent_scores)
         if hero_score > best_opponent:
-            wins += 1.0
+            score = 1.0
         elif hero_score == best_opponent:
-            wins += 0.5
+            score = 0.5
+        else:
+            score = 0.0
+        wins += score
+        score_squares += score * score
 
     win = wins / samples
-    margin = math.sqrt(win * (1 - win) / samples)
+    # Ties count as half a win, so outcomes are 0, 0.5 or 1 rather than
+    # Bernoulli trials. Use the observed outcome variance for the standard
+    # error; this is also zero for a board that always ties.
+    variance = max(0.0, score_squares / samples - win * win)
+    margin = math.sqrt(variance / samples)
     return Equity(win, margin)
