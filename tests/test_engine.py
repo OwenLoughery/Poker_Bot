@@ -100,3 +100,44 @@ def test_big_blind_must_be_positive():
                 big_blind=0,
             )
         )
+
+
+def test_strong_opponent_lowers_the_table_and_changes_the_warning():
+    base = dict(
+        hole=["Ah", "Jd"],
+        board=["Jc", "8s", "2d"],
+        table_size=6,
+        position="CO",
+        players_in=3,
+    )
+    random_opp = analyze(HandState(**base))
+    strong_opp = analyze(HandState(**base, strong_opponents=1))
+    for n in (1, 2):
+        assert (
+            strong_opp.equity_by_opponents[n].win
+            < random_opp.equity_by_opponents[n].win
+        )
+    assert any("showed strength" in w for w in strong_opp.warnings)
+    assert not any("showed strength" in w for w in random_opp.warnings)
+
+
+def test_preflop_table_is_computed_live_when_someone_showed_strength():
+    base = dict(hole=["Ah", "Jd"], board=[], table_size=6, position="CO", players_in=2)
+    saved = analyze(HandState(**base)).equity_by_opponents[1].win
+    live = analyze(HandState(**base, strong_opponents=1)).equity_by_opponents[1].win
+    assert live < saved - 0.10
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        dict(strong_opponents=4),  # players_in 4 -> at most 3 opponents
+        dict(strong_opponents=-1),
+        dict(
+            strong_opponents=3, opponents_now=2, pot=80, to_call=20
+        ),  # more than are still in
+    ],
+)
+def test_bad_strong_counts_raise(fields):
+    with pytest.raises(InvalidHand):
+        analyze(state(BOARDS["flop"], **fields))

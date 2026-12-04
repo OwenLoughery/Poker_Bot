@@ -1,7 +1,6 @@
 """Tests for poker/postflop.py. Owner: Teammate C."""
 
 import pytest
-
 from poker import HandState, analyze, cards, postflop
 from poker.contract import Draw, InvalidHand
 
@@ -160,3 +159,64 @@ def test_analyze_flop_returns_draws_and_advice_from_computed_equity():
     assert (result.raise_to, result.raise_to_bb) == (60, 30)
     assert result.reason.startswith("Raise to 30 BB (60 chips).")
     assert f"{equity:.1%} equity against 2 opponents" in result.reason
+
+
+def test_outs_that_only_pair_the_board_dont_count():
+    # A third 7 gives everyone trips, and a 2 gives everyone two pair; only an ace or king helps you.
+    draws = postflop.find_draws(["Ah", "Kd"], ["7c", "7s", "2h"])
+    hole_ranks = [
+        c
+        for c in cards.unseen(["Ah", "Kd"], ["7c", "7s", "2h"])
+        if cards.rank(c) in {"A", "K"}
+    ]
+    assert draws == [Draw("Improving to two pair", 6, hole_ranks)]
+
+
+def test_turn_card_that_trips_the_board_doesnt_count():
+    assert not any(
+        d.name == "Improving to trips"
+        for d in postflop.find_draws(["Ah", "Kd"], ["7c", "7s", "2h", "9d"])
+    )
+
+
+def test_set_still_fills_up_when_the_board_pairs():
+    draws = {
+        d.name: d.outs for d in postflop.find_draws(["8h", "8d"], ["8c", "Ks", "2d"])
+    }
+    assert draws == {"Improving to a full house": 6, "Improving to quads": 1}
+
+
+@pytest.mark.parametrize(
+    ("pot", "big_blind", "size"),
+    [
+        (12, 2, (8.0, 4.0)),
+        (12, None, (8.0, None)),
+        (10, 2, (6.67, 3.33)),
+        (None, 2, (None, None)),
+    ],
+)
+def test_bet_size_is_two_thirds_of_the_pot(pot, big_blind, size):
+    assert postflop.bet_size(pot, big_blind) == size
+
+
+def test_bet_reason_shows_the_size():
+    action, reason = postflop.postflop_advice(0.84, 0.0, 1, 0, big_blind=2, pot=12)
+    assert action == "bet"
+    assert reason.startswith("Bet 8 chips (4 BB), about 2/3 of the pot.")
+
+
+def test_analyze_fills_in_the_bet_size():
+    result = analyze(
+        HandState(
+            hole=["Ah", "Jd"],
+            board=["Jc", "8s", "2d"],
+            table_size=6,
+            position="CO",
+            players_in=2,
+            opponents_now=1,
+            pot=12,
+            to_call=0,
+            big_blind=2,
+        )
+    )
+    assert (result.action, result.raise_to, result.raise_to_bb) == ("bet", 8.0, 4.0)

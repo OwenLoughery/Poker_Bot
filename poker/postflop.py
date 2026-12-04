@@ -1,6 +1,6 @@
 """Postflop draws, outs, and recommendations. Owner: Teammate C."""
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from poker import cards, evaluate
 from poker.contract import Draw
@@ -14,6 +14,8 @@ BET_SHARE = 1.3
 
 # Match the preflop baseline when sizing from the wager faced.
 RAISE_SIZE_MULTIPLIER = 3
+# Bets with nothing to call: about two-thirds of the pot, a common rule of thumb (our choice, not from a chart).
+BET_POT_FRACTION = 2 / 3
 
 _HAND_TYPES = (
     "High Card",
@@ -36,6 +38,26 @@ _UPGRADE_NAMES = {
 # Five-rank windows ordered from the wheel to Broadway.
 _STRAIGHT_RANKS = ("A", *reversed(cards.RANKS))
 _STRAIGHTS = tuple(frozenset(_STRAIGHT_RANKS[i : i + 5]) for i in range(10))
+
+
+_PAIRED_TYPES = ("Pair", "Two Pair", "Trips", "Full House", "Quads")
+
+
+def _paired_strength(cards_):
+    """Strength of the pairs alone in 4 or 5 cards, e.g. 7 7 2 7 -> Trips. Straights and flushes are ignored,
+    since this only checks whether a pairing out helps the board as much as it helps you."""
+    counts = sorted(
+        Counter(cards.rank(card) for card in cards_).values(), reverse=True
+    ) + [0]
+    if counts[0] == 4:
+        name = "Quads"
+    elif counts[0] == 3:
+        name = "Full House" if counts[1] >= 2 else "Trips"
+    elif counts[0] == 2:
+        name = "Two Pair" if counts[1] == 2 else "Pair"
+    else:
+        name = "High Card"
+    return _HAND_TYPES.index(name)
 
 
 def _straight_completions(known_ranks, board_ranks):
@@ -63,7 +85,7 @@ def _straight_draw_name(out_cards, known_ranks, completions):
         return "Single-ended straight draw"
 
     # Open-ended means both ranks complete the same four-card sequence.
-    for lower, higher in zip(_STRAIGHTS, _STRAIGHTS[1:]):
+    for lower, higher in zip(_STRAIGHTS, _STRAIGHTS[1:], strict=False):
         if (lower & higher) <= known_ranks and (lower ^ higher) <= out_ranks:
             return "Open-ended straight draw"
     return "Double gutshot"
@@ -97,6 +119,10 @@ def find_draws(hole, board):
             [*board, card]
         ):
             continue  # The completed board plays for everyone.
+        if next_type in _PAIRED_TYPES and _HAND_TYPES.index(
+            next_type
+        ) <= _paired_strength([*board, card]):
+            continue  # The card pairs the board, so everyone gets it, e.g. a third 7 on 7 7 2.
 
         # A card can complete both a straight and a flush.
         if cards.rank(card) in straight_completions:
@@ -125,7 +151,17 @@ def raise_size(to_call, big_blind=None):
     return chips, bb
 
 
-def postflop_advice(win, needed, opponents, to_call, big_blind=None):
+def bet_size(pot, big_blind=None):
+    """Return a bet of BET_POT_FRACTION of the pot in chips and, when known, big blinds:
+    pot 12, big blind 2 -> (8.0, 4.0). (None, None) without a pot."""
+    if pot is None:
+        return None, None
+    chips = round(float(BET_POT_FRACTION * pot), 2)
+    bb = round(chips / big_blind, 2) if big_blind else None
+    return chips, bb
+
+
+def postflop_advice(win, needed, opponents, to_call, big_blind=None, pot=None):
     """Apply the engine plan's thresholds to equity and return an action and reason."""
     fair_share = 1 / (opponents + 1)
     opponent_label = "opponent" if opponents == 1 else "opponents"
@@ -134,7 +170,15 @@ def postflop_advice(win, needed, opponents, to_call, big_blind=None):
     if to_call == 0:
         bet_threshold = BET_SHARE * fair_share
         if win >= bet_threshold:
-            return "bet", f"Bet with {equity}. Betting needs {bet_threshold:.1%}."
+            chips, bb = bet_size(pot, big_blind)
+            if chips is None:
+                return "bet", f"Bet with {equity}. Betting needs {bet_threshold:.1%}."
+            size = f"{chips:g} chips" if bb is None else f"{chips:g} chips ({bb:g} BB)"
+            return (
+                "bet",
+                f"Bet {size}, about 2/3 of the pot. "
+                f"You have {equity}. Betting needs {bet_threshold:.1%}.",
+            )
         return "check", f"Check with {equity}. Betting needs {bet_threshold:.1%}."
 
     raise_threshold = max(needed + RAISE_MARGIN, RAISE_SHARE * fair_share)
