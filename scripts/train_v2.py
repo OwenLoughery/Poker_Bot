@@ -1,6 +1,6 @@
 """Fine-tune the quick model on train_v2 (synthetic + crops of session_02_Owen and session_04_Matteo).
 
-Same recipe as scripts/train_v1.py, with twice the real data. train_v2 is built by build_train_v2.ipynb.
+Same recipe as scripts/train_v1.py, with twice the real data. train_v2 is built by notebooks/06_build_train_v2.ipynb.
 Both labeled sessions are now training data, so there is no real-card check here: the final test is
 scripts/eval_cards.py on session_03_Julien, run once, as its own step.
 

@@ -19,7 +19,7 @@ Owners are written as **Teammate A**, **Teammate B** and **Teammate C**. Decide 
 - **Input sizes:** predict boards at 2560 px and hands at 1280 px. Hands at 2560 drop to 74% found, because the corners get bigger than anything in training.
 - **Same deck:** every real session used one Bicycle deck, so results cover new players, tables and phones, but not a new deck design.
 - **Julien's session is used up as a test set.** If the model changes again, record a new test session, ideally with a different deck.
-- **More detail:** `final_test.ipynb`, `compare_models.ipynb`, and the laptop's `HANDOFF.md` (not in Git) describe the data and training pipeline.
+- **More detail:** `notebooks/07_final_test.ipynb`, `notebooks/05_compare_models.ipynb`, and the laptop's `HANDOFF.md` (not in Git) describe the data and training pipeline.
 
 **What's left:** the poker engine (this document), the snapshot app around it, a full-system test on recorded hands, and the report.
 

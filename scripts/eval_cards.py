@@ -1,7 +1,7 @@
 """How well does a model name the cards in a session's frames? No boxes needed.
 
 Each frame's true cards come from the session's cards.csv. A card counts as found if the model names it
-anywhere in the frame (same scoring as eval_session_02.ipynb).
+anywhere in the frame (same scoring as notebooks/03_eval_session_02.ipynb).
 
 Run from the Final_Project folder:
     python scripts/eval_cards.py data/raw/own/<session> [weights]

@@ -1,6 +1,6 @@
 """Fine-tune the quick model on train_v1 (synthetic + crops of session_02_Owen), then score it on Matteo's frames.
 
-train_v1 is built by build_train_set.ipynb. Starting from the quick model's weights means it already knows the
+train_v1 is built by notebooks/04_build_train_v1.ipynb. Starting from the quick model's weights means it already knows the
 synthetic cards; this run teaches it our real deck. Afterwards it runs scripts/eval_cards.py on session_04_Matteo,
 so the result can be compared with the quick model's baseline in runs/eval/quick_train/session_04_Matteo/.
 
