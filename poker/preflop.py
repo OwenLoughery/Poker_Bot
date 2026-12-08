@@ -81,6 +81,7 @@ SB_OPEN_RAISE_BB = 3.0
 RERAISE_IN_POSITION = 3
 RERAISE_OUT_OF_POSITION = 4
 BLINDS_POSTED = {"SB": 0.5, "BB": 1.0}  # big blinds already in the pot before you act
+LARGE_RAISE_BB = 4  # PokerSkill's charts assume raises of about 2.5-3 big blinds
 
 
 def seat_from_players_before(table_size, players_before):
@@ -226,21 +227,45 @@ def _size_text(chips, bb):
     return parts[0] if len(parts) == 1 else f"{parts[0]} ({parts[1]})"
 
 
+def facing_a_raise(position, big_blind, to_call):
+    """True when the amount to call shows someone raised: with what you already posted as a blind,
+    it's more than one big blind. ('BTN', 2, 10) -> True, ('BTN', 2, 2) -> False, ('BB', 2, 0) -> False."""
+    if not big_blind or not to_call:
+        return False
+    posted = BLINDS_POSTED.get(position, 0) * big_blind
+    return to_call + posted > big_blind
+
+
 def preflop_advice(state, hand_label, max_opponents):
     """What engine.py calls preflop: (action, reason, strength table, raise_to chips, raise_to big blinds).
     When the action is a raise and its size can be worked out, the reason starts with it,
     e.g. 'Raise to 2.5 BB (5 chips): AJo is in the CO opening range (top 25% of hands).'"""
     chart = seat_chart(state.position, state.table_size)
-    action, reason = chart_action(hand_label, chart, state.raised_before)
+    spotted = facing_a_raise(state.position, state.big_blind, state.to_call)
+    raised = state.raised_before or spotted
+    action, reason = chart_action(hand_label, chart, raised)
+    if action in ("fold", "call") and state.to_call == 0:
+        action, reason = (
+            "check",
+            "Check: there's nothing to call, so you see the flop for free.",
+        )
     chips = bb = None
     if action == "raise":
-        chips, bb = raise_size(
-            state.position, state.raised_before, state.big_blind, state.to_call
-        )
+        chips, bb = raise_size(state.position, raised, state.big_blind, state.to_call)
         size = _size_text(chips, bb)
         if size:
             verb, why = reason.split(": ", 1)
             reason = f"{verb} to {size}: {why}"
+    if spotted and not state.raised_before:
+        reason += " (The amount to call means someone raised.)"
+    if raised and action != "fold" and state.big_blind and state.to_call:
+        posted = BLINDS_POSTED.get(state.position, 0) * state.big_blind
+        raise_bb = (state.to_call + posted) / state.big_blind
+        if raise_bb > LARGE_RAISE_BB:
+            reason += (
+                f" The chart assumes a normal-sized raise of about 2.5-3 BB;"
+                f" this one is {raise_bb:g} BB, so be careful."
+            )
     return action, reason, strength_table(hand_label, max_opponents), chips, bb
 
 

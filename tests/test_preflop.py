@@ -272,3 +272,67 @@ def test_strength_table_matches_deucescracked(label):
     assert max(gaps) <= DEUCESCRACKED_TOLERANCE, (
         f"{label}: ours {ours} vs published {DEUCESCRACKED[label]}"
     )
+
+
+@pytest.mark.parametrize(
+    ("position", "big_blind", "to_call", "raised"),
+    [
+        ("BTN", 2, 10, True),  # 5 big blinds to call: someone raised
+        ("BTN", 2, 2, False),  # just the big blind
+        ("SB", 2, 1, False),  # completing the small blind
+        ("SB", 2, 5, True),
+        ("BB", 2, 0, False),  # nobody raised, the big blind can check
+        ("BB", 2, 4, True),
+        ("BTN", None, 10, False),  # without the big blind there's nothing to compare to
+        ("BTN", 2, None, False),  # before your turn
+    ],
+)
+def test_spotting_a_raise_from_the_amount_to_call(position, big_blind, to_call, raised):
+    assert preflop.facing_a_raise(position, big_blind, to_call) is raised
+
+
+def test_amount_to_call_shows_a_raise_even_if_the_box_isnt_ticked():
+    # The spot from the phone: 77 on the button, 10 to call with a 2-chip big blind, box unticked
+    action, reason, _, chips, bb = _advice("BTN", ["7h", "7s"], big_blind=2, to_call=10)
+    assert (action, chips, bb) == ("call", None, None)
+    assert "(The amount to call means someone raised.)" in reason
+    action, reason, _, chips, bb = _advice("BTN", ["Qs", "Qd"], big_blind=2, to_call=10)
+    assert (action, chips, bb) == ("raise", 30.0, 15.0)
+    assert reason.startswith("Re-raise to 15 BB (30 chips): QQ")
+
+
+def test_no_note_when_the_box_was_ticked():
+    reason = _advice("BTN", ["7h", "7s"], True, big_blind=2, to_call=10)[1]
+    assert "means someone raised" not in reason
+
+
+def test_warns_about_a_large_raise():
+    # 10 to call with a 2-chip big blind is a 5 BB raise; the chart assumes 2.5-3 BB
+    reason = _advice("BTN", ["7h", "7s"], True, big_blind=2, to_call=10)[1]
+    assert reason.endswith("this one is 5 BB, so be careful.")
+
+
+def test_no_warning_for_a_normal_raise_or_a_fold():
+    assert (
+        "be careful"
+        not in _advice("BTN", ["7h", "7s"], True, big_blind=2, to_call=6)[1]
+    )
+    assert (
+        "be careful"
+        not in _advice("BTN", ["7c", "2d"], True, big_blind=2, to_call=10)[1]
+    )
+
+
+def test_never_folds_when_calling_is_free():
+    # Found by tests/test_properties.py: big blind, "someone raised" ticked, but nothing to call
+    action, reason = _advice("BB", ["7h", "9c"], True, big_blind=5, to_call=0)[:2]
+    assert (action, reason) == (
+        "check",
+        "Check: there's nothing to call, so you see the flop for free.",
+    )
+
+
+def test_never_calls_when_there_is_nothing_to_call():
+    # Also found by the property tests: T9s is in the calling range, but there's nothing to call
+    action = _advice("BB", ["10c", "9c"], True, big_blind=10, to_call=0)[0]
+    assert action == "check"
