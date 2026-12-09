@@ -19,7 +19,7 @@ notebooks/   the project's analysis, numbered in the order it happened
 tests/       pytest tests for the poker engine
 docs/        plans and guides
 data/        datasets: data/raw/own/ (our photos and labels) is in Git; downloads and generated files aren't
-runs/        trained models and evaluation results; not in Git, kept on the training laptop
+runs/        trained models and evaluation results; only the final model (train_v2/weights/best.pt) is in Git
 ```
 
 ### Notebooks
@@ -49,6 +49,6 @@ pip install -r requirements.txt    # with an NVIDIA GPU, install PyTorch with CU
 pytest
 ```
 
-**Not in Git, copied or downloaded by hand:**
-- **The final model:** `runs/train_v2/weights/best.pt`.
-- **The synthetic datasets in `data/raw/`:** see `notebooks/01_dataset_audit.ipynb` for how to download them.
+**The final model is in Git** (`runs/train_v2/weights/best.pt`), so the app and `scripts/eval_reader.py` work after a pull.
+
+**Not in Git, downloaded by hand:** the synthetic datasets in `data/raw/`, only needed for retraining; see `notebooks/01_dataset_audit.ipynb` for how to download them.
