@@ -4,18 +4,33 @@ Run from the Final_Project folder:
     streamlit run app/main.py --server.address 0.0.0.0
 """
 
+import csv
 import sys
+import time
+from datetime import datetime
 from pathlib import Path
 
 import streamlit as st
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 from app import reader  # noqa: E402
 from poker import HandState, InvalidHand, analyze, preflop  # noqa: E402
 from poker.cards import DECK  # noqa: E402
 
 STREET_NAMES = {0: "flop", 3: "turn", 4: "river"}
+LOG = ROOT / "data" / "derived" / "app_log" / datetime.now().strftime("%Y-%m-%d")
+LOG_COLUMNS = [
+    "time",
+    "hand",
+    "street",
+    "photo",
+    "read",
+    "confirmed",
+    "fixed",
+    "seconds",
+]
 
 
 @st.cache_resource
@@ -23,7 +38,54 @@ def get_model():
     return reader.load_model() if reader.WEIGHTS.exists() else None
 
 
+def log_read(photo, street, read, seconds):
+    """Save the photo and what was read; the confirmed cards are added by save_reads()."""
+    (LOG / "photos").mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now().strftime("%H%M%S")
+    name = f"{stamp}_hand{st.session_state.hand_number}_{street}.jpg"
+    (LOG / "photos" / name).write_bytes(photo.getvalue())
+    st.session_state.waiting.append(
+        dict(
+            time=stamp,
+            hand=st.session_state.hand_number,
+            street=street,
+            photo=name,
+            read=read,
+            seconds=round(seconds, 2),
+        )
+    )
+
+
+def save_reads():
+    """Write waiting reads to reads.csv with the cards as they stand now, after any fixes."""
+    if not st.session_state.get("waiting"):
+        return
+    LOG.mkdir(parents=True, exist_ok=True)
+    log = LOG / "reads.csv"
+    new_file = not log.exists()
+    with open(log, "a", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=LOG_COLUMNS)
+        if new_file:
+            writer.writeheader()
+        for row in st.session_state.waiting:
+            if row["street"] == "preflop":
+                confirmed = st.session_state.hole
+            else:
+                confirmed = st.session_state.board[: len(row["read"])]
+            writer.writerow(
+                row
+                | dict(
+                    read=" ".join(row["read"]),
+                    confirmed=" ".join(confirmed),
+                    fixed=sorted(row["read"]) != sorted(confirmed),
+                )
+            )
+    st.session_state.waiting = []
+
+
 def new_hand():
+    save_reads()
+    st.session_state.waiting = []
     st.session_state.hand_number = st.session_state.get("hand_number", 0) + 1
     st.session_state.hole = []
     st.session_state.board = []
@@ -37,21 +99,28 @@ def new_hand():
 
 def read_hand():
     photo = st.session_state[f"hand_photo_{st.session_state.hand_number}"]
-    if photo:
-        st.session_state.hole, st.session_state.hand_image = reader.read_hand_photo(
-            get_model(), photo
-        )
+    if not photo:
+        return
+    save_reads()
+    start = time.time()
+    st.session_state.hole, st.session_state.hand_image = reader.read_hand_photo(
+        get_model(), photo
+    )
+    log_read(photo, "preflop", st.session_state.hole, time.time() - start)
 
 
 def read_board():
     photo = st.session_state[f"board_photo_{st.session_state.hand_number}"]
     if not photo:
         return
+    save_reads()
     old = st.session_state.board
     count = 3 if not old else len(old) + 1
+    start = time.time()
     new, st.session_state.board_image = reader.read_board_photo(
         get_model(), photo, count
     )
+    log_read(photo, STREET_NAMES[len(old)], new, time.time() - start)
     missing = [card for card in old if card not in new]
     st.session_state.board_warning = (
         f"{', '.join(missing)} was on the board before but wasn't read this time. Check the cards below."
@@ -107,7 +176,9 @@ st.title("NN Gambit")
 with st.sidebar:
     st.header("Game")
     table_size = st.number_input("Players at the table", 2, 9, 6)
-    big_blind = st.number_input("Big blind (chips)", min_value=0.01, value=2.0)
+    big_blind = st.number_input(
+        "Big blind (chips)", min_value=0.01, value=2.0, step=1.0, format="%.2f"
+    )
     st.button("New hand", on_click=new_hand, type="primary")
     if model is None:
         st.info("Model weights not found, so enter cards by hand.")
